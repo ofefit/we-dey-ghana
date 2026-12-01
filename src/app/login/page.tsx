@@ -7,7 +7,7 @@ export const metadata = {
 
 const CALLBACK_MESSAGES: Record<string, string> = {
   verification:
-    "We could not confirm your email. The link may be invalid or expired. Try signing in, or create your account again.",
+    "This confirmation link has already been used or has expired. If you have already confirmed your email, sign in below. Otherwise, create your account again to get a new link.",
 };
 
 export default async function LoginPage({

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOutAction } from "@/modules/identity/actions";
 import { createSupabaseServerClient } from "@/shared/supabase/server";
@@ -29,9 +30,14 @@ export default async function DashboardPage() {
       <h1>Welcome{profile?.full_name ? `, ${profile.full_name}` : ""}</h1>
       <p>
         {profile
-          ? `Signed in as ${profile.role}. Your profile tools arrive in the next milestone.`
+          ? `Signed in as ${profile.role}.`
           : "Your profile is being set up. Refresh this page in a moment."}
       </p>
+      {profile?.role === "talent" ? (
+        <p>
+          <Link href="/profile">Edit your talent profile and resume</Link>
+        </p>
+      ) : null}
       <form action={signOutAction}>
         <button type="submit">Sign out</button>
       </form>

@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { loadConfig } from "@/shared/config/env";
 import { createSupabaseServerClient } from "@/shared/supabase/server";
-import { fieldErrorsFrom, signInSchema, signUpSchema } from "./schemas";
+import { fieldErrorsFrom } from "@/shared/validation/field-errors";
+import { signInSchema, signUpSchema } from "./schemas";
 
 export type AuthFormState =
   | { error?: string; fieldErrors?: Record<string, string>; message?: string }

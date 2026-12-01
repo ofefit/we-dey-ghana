@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fieldErrorsFrom, signInSchema, signUpSchema } from "./schemas";
+import { fieldErrorsFrom } from "@/shared/validation/field-errors";
+import { signInSchema, signUpSchema } from "./schemas";
 
 const validSignUp = {
   email: "  Talent@Example.com ",
