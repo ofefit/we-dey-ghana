@@ -2,9 +2,15 @@
 node_modules/
 
 # Build output
+.next/
+out/
 dist/
 build/
 coverage/
+next-env.d.ts
+
+# TypeScript incremental build info
+*.tsbuildinfo
 
 # Environment and secrets (never commit real values)
 .env
@@ -19,3 +25,4 @@ Thumbs.db
 
 # Logs
 *.log
+npm-debug.log*

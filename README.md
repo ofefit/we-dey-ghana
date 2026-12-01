@@ -4,7 +4,17 @@ A remote-work matchmaking platform connecting international businesses with tale
 
 ## Status
 
-Phase 1 (core marketplace) in progress. Project structure and decisions are in place. No application code has been written yet.
+Phase 1 (core marketplace) in progress. The app scaffold is in place: Next.js, TypeScript, Zod-validated configuration, a shared error model, a health check endpoint, and tests. Database schema and feature modules come next.
+
+## Commands
+
+```
+npm install
+npm run dev        # local development server
+npm run typecheck  # TypeScript checks
+npm test           # unit tests
+npm run build      # production build
+```
 
 ## Project layout
 
