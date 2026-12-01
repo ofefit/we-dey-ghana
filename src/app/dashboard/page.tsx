@@ -34,14 +34,24 @@ export default async function DashboardPage() {
           : "Your profile is being set up. Refresh this page in a moment."}
       </p>
       {profile?.role === "talent" ? (
-        <p>
-          <Link href="/profile">Edit your talent profile and resume</Link>
-        </p>
+        <>
+          <p>
+            <Link href="/profile">Edit your talent profile and resume</Link>
+          </p>
+          <p>
+            <Link href="/jobs">Browse open roles</Link>
+          </p>
+        </>
       ) : null}
       {profile?.role === "client" ? (
-        <p>
-          <Link href="/organization">Set up your organisation</Link>
-        </p>
+        <>
+          <p>
+            <Link href="/organization">Set up your organisation</Link>
+          </p>
+          <p>
+            <Link href="/jobs">Your roles</Link>
+          </p>
+        </>
       ) : null}
       <form action={signOutAction}>
         <button type="submit">Sign out</button>

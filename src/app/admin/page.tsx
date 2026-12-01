@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { JobReviewForm } from "@/modules/admin/components/JobReviewForm";
 import { ReviewForm } from "@/modules/admin/components/ReviewForm";
 import { createSupabaseServerClient } from "@/shared/supabase/server";
 
@@ -11,6 +12,13 @@ export const dynamic = "force-dynamic";
 
 // How long a resume link stays valid. Links are created at render time.
 const RESUME_LINK_SECONDS = 300;
+
+type PendingJob = {
+  id: string;
+  title: string;
+  description: string;
+  client_organizations: { name: string } | null;
+};
 
 type PendingProfile = {
   id: string;
@@ -55,6 +63,19 @@ export default async function AdminReviewPage() {
   }
 
   const profiles = (data ?? []) as unknown as PendingProfile[];
+
+  const { data: jobData, error: jobError } = await supabase
+    .from("job_posts")
+    .select("id, title, description, client_organizations(name)")
+    .eq("status", "pending_review")
+    .order("updated_at", { ascending: true });
+
+  if (jobError) {
+    console.error("[admin] load-pending-jobs failed");
+    throw new Error("Could not load roles for review.");
+  }
+
+  const jobs = (jobData ?? []) as unknown as PendingJob[];
 
   const withLinks = await Promise.all(
     profiles.map(async (profile) => {
@@ -113,6 +134,24 @@ export default async function AdminReviewPage() {
           </section>
         );
       })}
+
+      <h2>Job posts to review</h2>
+      <p>Approve a role to make it open to talent, or send it back to the employer as a draft.</p>
+
+      {jobs.length === 0 ? <p>No roles are waiting for review.</p> : null}
+
+      {jobs.map((job) => (
+        <section key={job.id} aria-labelledby={`job-${job.id}`}>
+          <h3 id={`job-${job.id}`}>{job.title}</h3>
+          <dl>
+            <dt>Employer</dt>
+            <dd>{job.client_organizations?.name ?? "Unknown employer"}</dd>
+            <dt>Description</dt>
+            <dd style={{ whiteSpace: "pre-wrap" }}>{job.description}</dd>
+          </dl>
+          <JobReviewForm jobId={job.id} />
+        </section>
+      ))}
     </main>
   );
 }

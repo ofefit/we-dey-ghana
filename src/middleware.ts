@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { loadSupabasePublicConfig } from "@/shared/config/public-env";
 
-const PROTECTED_PATHS = ["/dashboard", "/profile", "/admin", "/organization"];
+const PROTECTED_PATHS = ["/dashboard", "/profile", "/admin", "/organization", "/jobs"];
 
 /**
  * Refreshes the Supabase session on each matching request and sends signed-out
@@ -57,6 +57,8 @@ export const config = {
     "/admin/:path*",
     "/organization",
     "/organization/:path*",
+    "/jobs",
+    "/jobs/:path*",
     "/login",
     "/signup",
   ],
