@@ -104,6 +104,33 @@ button:disabled {
   cursor: not-allowed;
 }
 
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+section {
+  margin: 2rem 0;
+  padding-top: 1rem;
+  border-top: 1px solid #cbd2d9;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 1rem;
+  margin: 1rem 0;
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0;
+}
+
 [role="alert"] {
   margin: 0;
   color: #b42318;
