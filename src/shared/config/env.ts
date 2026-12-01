@@ -20,7 +20,12 @@ export type AppConfig = z.infer<typeof envSchema>;
 export function loadConfig(
   source: Record<string, string | undefined> = process.env,
 ): AppConfig {
-  const parsed = envSchema.safeParse(source);
+  // Blank lines in a .env file (for example "RESEND_API_KEY=") arrive as empty
+  // strings. Treat them as not set, so optional settings don't fail validation.
+  const withoutBlanks = Object.fromEntries(
+    Object.entries(source).filter(([, value]) => value !== undefined && value.trim() !== ""),
+  );
+  const parsed = envSchema.safeParse(withoutBlanks);
   if (!parsed.success) {
     const issues = parsed.error.issues
       .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
