@@ -5,7 +5,7 @@ describe("loadConfig", () => {
   it("applies safe defaults when no environment is provided", () => {
     const config = loadConfig({});
     expect(config.APP_ENV).toBe("development");
-    expect(config.APP_URL).toBe("http://localhost:3000");
+    expect(config.APP_URL).toBe("http://localhost:3100");
   });
 
   it("rejects an invalid APP_ENV with a clear message", () => {
