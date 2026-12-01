@@ -10,7 +10,7 @@ Phase 1 (core marketplace) in progress. The app scaffold is in place: Next.js, T
 
 ```
 npm install
-npm run dev        # local development server
+npm run dev        # local development server at http://localhost:3100
 npm run typecheck  # TypeScript checks
 npm test           # unit tests
 npm run build      # production build
