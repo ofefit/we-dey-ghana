@@ -58,7 +58,7 @@ export default async function AdminReviewPage() {
     .order("updated_at", { ascending: true });
 
   if (error) {
-    console.error("[admin] load-pending-profiles failed");
+    console.error(`[admin] load-pending-profiles failed: ${error.code ?? "unknown"}`);
     throw new Error("Could not load profiles for review.");
   }
 
@@ -71,7 +71,7 @@ export default async function AdminReviewPage() {
     .order("updated_at", { ascending: true });
 
   if (jobError) {
-    console.error("[admin] load-pending-jobs failed");
+    console.error(`[admin] load-pending-jobs failed: ${jobError.code ?? "unknown"}`);
     throw new Error("Could not load roles for review.");
   }
 
