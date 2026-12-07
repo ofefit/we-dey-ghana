@@ -44,3 +44,20 @@ export const signInSchema = z.object({
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type SignInInput = z.infer<typeof signInSchema>;
 
+export const forgotPasswordSchema = z.object({
+  email: emailSchema,
+});
+
+/** A new password chosen after a reset link, typed twice to catch typos. */
+export const newPasswordSchema = z
+  .object({
+    password: passwordSchema,
+    confirm: z.string(),
+  })
+  .refine((value) => value.password === value.confirm, {
+    message: "The passwords do not match.",
+    path: ["confirm"],
+  });
+
+export type NewPasswordInput = z.infer<typeof newPasswordSchema>;
+

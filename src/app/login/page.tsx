@@ -24,6 +24,9 @@ export default async function LoginPage({
       {callbackMessage ? <p role="alert">{callbackMessage}</p> : null}
       <LoginForm />
       <p>
+        <Link href="/forgot-password">Forgot your password?</Link>
+      </p>
+      <p>
         New here? <Link href="/signup">Create an account</Link>
       </p>
     </main>
