@@ -52,7 +52,7 @@ export default async function AdminReviewPage() {
   const { data, error } = await supabase
     .from("talent_profiles")
     .select(
-      "id, headline, bio, availability, hourly_rate_usd, updated_at, profiles(full_name), talent_skills(skills(name)), resumes(storage_path, uploaded_at, size_bytes)",
+      "id, headline, bio, availability, hourly_rate_usd, updated_at, profiles!user_id(full_name), talent_skills(skills(name)), resumes(storage_path, uploaded_at, size_bytes)",
     )
     .eq("status", "pending_review")
     .order("updated_at", { ascending: true });
