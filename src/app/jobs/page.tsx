@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { formatJobLocation, formatPayRange, formatWorkTypes } from "@/modules/jobs/labels";
 import { createSupabaseServerClient } from "@/shared/supabase/server";
 
 export const metadata = {
@@ -17,10 +18,20 @@ const STATUS_LABELS: Record<string, string> = {
   removed: "Removed",
 };
 
+const JOB_LIST_COLUMNS =
+  "id, title, status, location_type, region, city, work_types, pay_min_hourly, pay_max_hourly, pay_currency, client_organizations(name)";
+
 type JobRow = {
   id: string;
   title: string;
   status: string;
+  location_type: "region" | "remote";
+  region: string | null;
+  city: string | null;
+  work_types: string[];
+  pay_min_hourly: number | null;
+  pay_max_hourly: number | null;
+  pay_currency: string | null;
   client_organizations: { name: string } | null;
 };
 
@@ -53,7 +64,7 @@ export default async function JobsPage() {
     if (org) {
       const { data } = await supabase
         .from("job_posts")
-        .select("id, title, status, client_organizations(name)")
+        .select(JOB_LIST_COLUMNS)
         .eq("client_org_id", org.id)
         .order("updated_at", { ascending: false });
       rows = (data ?? []) as unknown as JobRow[];
@@ -61,7 +72,7 @@ export default async function JobsPage() {
   } else {
     const { data } = await supabase
       .from("job_posts")
-      .select("id, title, status, client_organizations(name)")
+      .select(JOB_LIST_COLUMNS)
       .eq("status", "open")
       .order("updated_at", { ascending: false });
     rows = (data ?? []) as unknown as JobRow[];
@@ -88,14 +99,22 @@ export default async function JobsPage() {
         <p>{isEmployer ? "You have not posted any roles yet." : "No open roles right now."}</p>
       ) : (
         <ul>
-          {rows.map((job) => (
-            <li key={job.id}>
-              <Link href={`/jobs/${job.id}`}>{job.title}</Link>
-              {" · "}
-              {job.client_organizations?.name ?? "Employer"}
-              {isEmployer ? ` · ${STATUS_LABELS[job.status] ?? job.status}` : null}
-            </li>
-          ))}
+          {rows.map((job) => {
+            const pay = formatPayRange(job.pay_min_hourly, job.pay_max_hourly, job.pay_currency);
+            return (
+              <li key={job.id}>
+                <Link href={`/jobs/${job.id}`}>{job.title}</Link>
+                {" · "}
+                {job.client_organizations?.name ?? "Employer"}
+                {" · "}
+                {formatJobLocation(job)}
+                {" · "}
+                {formatWorkTypes(job.work_types)}
+                {pay ? ` · ${pay}` : null}
+                {isEmployer ? ` · ${STATUS_LABELS[job.status] ?? job.status}` : null}
+              </li>
+            );
+          })}
         </ul>
       )}
 

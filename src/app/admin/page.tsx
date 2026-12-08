@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { JobReviewForm } from "@/modules/admin/components/JobReviewForm";
+import { formatJobLocation, formatPayRange, formatWorkTypes } from "@/modules/jobs/labels";
 import { ReviewForm } from "@/modules/admin/components/ReviewForm";
 import { createSupabaseServerClient } from "@/shared/supabase/server";
 
@@ -17,6 +18,13 @@ type PendingJob = {
   id: string;
   title: string;
   description: string;
+  location_type: "region" | "remote";
+  region: string | null;
+  city: string | null;
+  work_types: string[];
+  pay_min_hourly: number | null;
+  pay_max_hourly: number | null;
+  pay_currency: string | null;
   client_organizations: { name: string } | null;
 };
 
@@ -66,7 +74,9 @@ export default async function AdminReviewPage() {
 
   const { data: jobData, error: jobError } = await supabase
     .from("job_posts")
-    .select("id, title, description, client_organizations(name)")
+    .select(
+      "id, title, description, location_type, region, city, work_types, pay_min_hourly, pay_max_hourly, pay_currency, client_organizations(name)",
+    )
     .eq("status", "pending_review")
     .order("updated_at", { ascending: true });
 
@@ -146,6 +156,14 @@ export default async function AdminReviewPage() {
           <dl>
             <dt>Employer</dt>
             <dd>{job.client_organizations?.name ?? "Unknown employer"}</dd>
+            <dt>Location</dt>
+            <dd>{formatJobLocation(job)}</dd>
+            <dt>Pay</dt>
+            <dd>
+              {formatPayRange(job.pay_min_hourly, job.pay_max_hourly, job.pay_currency) ?? "Not stated"}
+            </dd>
+            <dt>Type of work</dt>
+            <dd>{formatWorkTypes(job.work_types)}</dd>
             <dt>Description</dt>
             <dd style={{ whiteSpace: "pre-wrap" }}>{job.description}</dd>
           </dl>

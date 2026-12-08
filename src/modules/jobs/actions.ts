@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/shared/supabase/server";
 import { fieldErrorsFrom } from "@/shared/validation/field-errors";
-import { jobPostSchema } from "./schemas";
+import { jobPostSchema, type JobPostInput } from "./schemas";
 
 export type JobFormState =
   | { error?: string; fieldErrors?: Record<string, string>; message?: string }
@@ -32,6 +32,21 @@ function logFailure(action: string, detail: unknown): void {
   console.error(`[jobs] ${action} failed: ${kind}`);
 }
 
+/** Maps validated form values to the job_posts columns. City and region are kept only for region-based roles. */
+function detailColumns(input: JobPostInput) {
+  const isRegion = input.locationType === "region";
+  return {
+    location_type: input.locationType,
+    region: isRegion ? input.region : null,
+    city: isRegion ? input.city : null,
+    pay_min_hourly: input.payMin,
+    pay_max_hourly: input.payMax,
+    pay_currency: input.payCurrency,
+    work_types: input.workTypes,
+    min_education: input.minEducation,
+  };
+}
+
 /**
  * Creates a new draft role, or updates an existing draft, for the signed-in
  * employer. Only drafts and roles in review can be changed. Open and closed
@@ -44,6 +59,14 @@ export async function saveJobPostAction(
   const parsed = jobPostSchema.safeParse({
     title: String(formData.get("title") ?? ""),
     description: String(formData.get("description") ?? ""),
+    locationType: String(formData.get("locationType") ?? ""),
+    region: String(formData.get("region") ?? ""),
+    city: String(formData.get("city") ?? ""),
+    payMin: String(formData.get("payMin") ?? ""),
+    payMax: String(formData.get("payMax") ?? ""),
+    payCurrency: String(formData.get("payCurrency") ?? ""),
+    workTypes: formData.getAll("workTypes").map(String),
+    minEducation: String(formData.get("minEducation") ?? ""),
   });
   if (!parsed.success) {
     return { fieldErrors: fieldErrorsFrom(parsed.error) };
@@ -54,6 +77,8 @@ export async function saveJobPostAction(
   if (jobId && !jobId.success) {
     return { error: NOT_EDITABLE };
   }
+
+  const details = detailColumns(parsed.data);
 
   let savedId: string;
   try {
@@ -88,7 +113,7 @@ export async function saveJobPostAction(
     if (jobId) {
       const { data: updated, error } = await supabase
         .from("job_posts")
-        .update({ title: parsed.data.title, description: parsed.data.description })
+        .update({ title: parsed.data.title, description: parsed.data.description, ...details })
         .eq("id", jobId.data)
         .eq("client_org_id", org.id)
         .in("status", ["draft", "pending_review"])
@@ -106,6 +131,7 @@ export async function saveJobPostAction(
           client_org_id: org.id,
           title: parsed.data.title,
           description: parsed.data.description,
+          ...details,
         })
         .select("id")
         .single();
