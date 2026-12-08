@@ -4,7 +4,29 @@ import { z } from "zod";
 import { EDUCATION_LABELS, type EducationLevel, formatJobLocation, formatPayRange, formatWorkTypes } from "@/modules/jobs/labels";
 import { JobPostForm } from "@/modules/jobs/components/JobPostForm";
 import { SubmitJobForm } from "@/modules/jobs/components/SubmitJobForm";
+import { ApplyForm } from "@/modules/applications/components/ApplyForm";
+import { DecisionForm } from "@/modules/applications/components/DecisionForm";
+import { WithdrawForm } from "@/modules/applications/components/WithdrawForm";
+import { APPLICATION_STATUS_LABELS } from "@/modules/applications/labels";
 import { createSupabaseServerClient } from "@/shared/supabase/server";
+
+const AVAILABILITY_TEXT: Record<string, string> = {
+  full_time: "Full time",
+  part_time: "Part time",
+  contract: "Contract",
+};
+
+type ApplicantRow = {
+  id: string;
+  status: string;
+  created_at: string;
+  talent_profiles: {
+    headline: string | null;
+    availability: string | null;
+    hourly_rate_usd: number | null;
+    talent_skills: { skills: { name: string } | null }[];
+  } | null;
+};
 
 export const metadata = {
   title: "Role | We Dey Ghana",
@@ -77,6 +99,38 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
   const isEditable = isOwner && (job.status === "draft" || job.status === "pending_review");
   const payRange = formatPayRange(job.pay_min_hourly, job.pay_max_hourly, job.pay_currency);
 
+  // Employers see the applicants on their own roles. Talent see their own application.
+  // Row-level security limits each query to what the viewer may read.
+  let applicants: ApplicantRow[] = [];
+  let talentStatus: string | null = null;
+  let talentApplication: { id: string; status: string } | null = null;
+  if (isOwner) {
+    const { data: rows } = await supabase
+      .from("applications")
+      .select(
+        "id, status, created_at, talent_profiles(headline, availability, hourly_rate_usd, talent_skills(skills(name)))",
+      )
+      .eq("job_post_id", job.id)
+      .order("created_at", { ascending: true });
+    applicants = (rows ?? []) as unknown as ApplicantRow[];
+  } else if (!ownOrg) {
+    const { data: talent } = await supabase
+      .from("talent_profiles")
+      .select("id, status")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (talent) {
+      talentStatus = talent.status;
+      const { data: application } = await supabase
+        .from("applications")
+        .select("id, status")
+        .eq("job_post_id", job.id)
+        .eq("talent_id", talent.id)
+        .maybeSingle();
+      talentApplication = application;
+    }
+  }
+
   return (
     <main>
       <h1>{job.title}</h1>
@@ -121,6 +175,64 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
               <SubmitJobForm jobId={job.id} />
             </>
           ) : null}
+        </>
+      ) : null}
+
+      {!isOwner && !ownOrg && job.status === "open" ? (
+        <>
+          <h2>Apply</h2>
+          {talentApplication ? (
+            <>
+              <p>Your application: {APPLICATION_STATUS_LABELS[talentApplication.status] ?? talentApplication.status}</p>
+              {talentApplication.status === "applied" || talentApplication.status === "shortlisted" ? (
+                <WithdrawForm applicationId={talentApplication.id} jobId={job.id} />
+              ) : null}
+            </>
+          ) : talentStatus === "approved" ? (
+            <ApplyForm jobId={job.id} />
+          ) : talentStatus ? (
+            <p>
+              Your talent profile must be approved before you can apply. <Link href="/profile">View your profile</Link>
+            </p>
+          ) : (
+            <p>
+              Set up your talent profile to apply. <Link href="/profile">Set up your profile</Link>
+            </p>
+          )}
+        </>
+      ) : null}
+
+      {isOwner ? (
+        <>
+          <h2>Applicants ({applicants.length})</h2>
+          {applicants.length === 0 ? <p>No applications yet.</p> : null}
+          <ul>
+            {applicants.map((applicant) => {
+              const profile = applicant.talent_profiles;
+              const skills = (profile?.talent_skills ?? [])
+                .map((link) => link.skills?.name)
+                .filter((name): name is string => Boolean(name));
+              const canDecide = applicant.status === "applied" || applicant.status === "shortlisted";
+              return (
+                <li key={applicant.id}>
+                  <h3>{profile?.headline ?? "Talent"}</h3>
+                  <dl>
+                    <dt>Status</dt>
+                    <dd>{APPLICATION_STATUS_LABELS[applicant.status] ?? applicant.status}</dd>
+                    <dt>Availability</dt>
+                    <dd>{AVAILABILITY_TEXT[profile?.availability ?? ""] ?? "Not stated"}</dd>
+                    <dt>Hourly rate (USD)</dt>
+                    <dd>{profile?.hourly_rate_usd ?? "Not stated"}</dd>
+                    <dt>Skills</dt>
+                    <dd>{skills.length > 0 ? skills.join(", ") : "None selected"}</dd>
+                  </dl>
+                  {canDecide ? (
+                    <DecisionForm applicationId={applicant.id} jobId={job.id} currentStatus={applicant.status} />
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
         </>
       ) : null}
 

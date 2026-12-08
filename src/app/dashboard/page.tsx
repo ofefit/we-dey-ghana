@@ -41,6 +41,9 @@ export default async function DashboardPage() {
           <p>
             <Link href="/jobs">Browse open roles</Link>
           </p>
+          <p>
+            <Link href="/applications">Your applications</Link>
+          </p>
         </>
       ) : null}
       {profile?.role === "client" ? (
