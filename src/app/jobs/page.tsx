@@ -35,6 +35,17 @@ type JobRow = {
   client_organizations: { name: string } | null;
 };
 
+type ApplicantCount = { total: number; awaiting: number };
+
+/** "2 new applicants", "3 applicants", or "No applicants yet". "New" means not yet decided. */
+function applicantSummary(counts: ApplicantCount | undefined): string {
+  if (!counts || counts.total === 0) return "No applicants yet";
+  if (counts.awaiting > 0) {
+    return `${counts.awaiting} new applicant${counts.awaiting === 1 ? "" : "s"}`;
+  }
+  return `${counts.total} applicant${counts.total === 1 ? "" : "s"}`;
+}
+
 export default async function JobsPage() {
   const supabase = await createSupabaseServerClient();
   const {
@@ -78,6 +89,26 @@ export default async function JobsPage() {
     rows = (data ?? []) as unknown as JobRow[];
   }
 
+  // Employers see applicant counts on the list, so they can spot new applicants without opening each role.
+  // Row-level security limits this to applications on the employer's own roles.
+  const applicantCounts = new Map<string, ApplicantCount>();
+  if (isEmployer && rows.length > 0) {
+    const { data: applications } = await supabase
+      .from("applications")
+      .select("job_post_id, status")
+      .in(
+        "job_post_id",
+        rows.map((job) => job.id),
+      );
+    for (const application of applications ?? []) {
+      if (application.status === "withdrawn") continue;
+      const counts = applicantCounts.get(application.job_post_id) ?? { total: 0, awaiting: 0 };
+      counts.total += 1;
+      if (application.status === "applied") counts.awaiting += 1;
+      applicantCounts.set(application.job_post_id, counts);
+    }
+  }
+
   return (
     <main>
       <h1>{isEmployer ? "Your roles" : "Open roles"}</h1>
@@ -112,6 +143,12 @@ export default async function JobsPage() {
                 {formatWorkTypes(job.work_types)}
                 {pay ? ` · ${pay}` : null}
                 {isEmployer ? ` · ${STATUS_LABELS[job.status] ?? job.status}` : null}
+                {isEmployer ? (
+                  <>
+                    {" · "}
+                    <strong>{applicantSummary(applicantCounts.get(job.id))}</strong>
+                  </>
+                ) : null}
               </li>
             );
           })}
