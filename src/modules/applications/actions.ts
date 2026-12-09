@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { notifyApplicationDecision, notifyApplicationReceived } from "@/modules/notifications/notify";
 import { createSupabaseServerClient } from "@/shared/supabase/server";
 import { EMPLOYER_DECISIONS } from "./labels";
 
@@ -69,6 +70,7 @@ export async function applyToJobAction(
     return { error: APPLY_FAILED };
   }
 
+  await notifyApplicationReceived(jobId.data);
   revalidatePath(`/jobs/${jobId.data}`);
   revalidatePath("/applications");
   return { message: "Application sent. The employer will be in touch if they want to move forward." };
@@ -134,6 +136,7 @@ export async function decideApplicationAction(
     return { error: UPDATE_FAILED };
   }
 
+  await notifyApplicationDecision(applicationId.data, decision.data);
   if (jobId.success) revalidatePath(`/jobs/${jobId.data}`);
   return { message: "Saved." };
 }

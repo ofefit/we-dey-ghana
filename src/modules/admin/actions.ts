@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/shared/supabase/server";
+import { notifyJobReviewed, notifyTalentReviewed } from "@/modules/notifications/notify";
 import { fieldErrorsFrom } from "@/shared/validation/field-errors";
 import { jobReviewSchema, reviewDecisionSchema } from "./schemas";
 
@@ -58,6 +59,7 @@ export async function reviewTalentProfileAction(
       return { error: NOT_PENDING };
     }
 
+    await notifyTalentReviewed(parsed.data.talentId, parsed.data.decision);
     revalidatePath("/admin");
     return { message: data === "approved" ? "Profile approved." : "Profile rejected." };
   } catch (err) {
@@ -100,6 +102,7 @@ export async function reviewJobPostAction(
     revalidatePath("/admin");
     revalidatePath("/jobs");
     if (data === "not_pending") return { error: "This role is no longer waiting for review." };
+    await notifyJobReviewed(parsed.data.jobId, parsed.data.decision);
     return {
       message:
         data === "open"
