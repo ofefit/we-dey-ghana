@@ -25,8 +25,14 @@ type ApplicantRow = {
     availability: string | null;
     hourly_rate_usd: number | null;
     talent_skills: { skills: { name: string } | null }[];
+    profiles: { full_name: string } | null;
+    resumes: { storage_path: string; uploaded_at: string }[];
   } | null;
 };
+
+// Name and resume are shared only after an employer shortlists or hires the applicant.
+const REVEAL_STATUSES = ["shortlisted", "hired"];
+const RESUME_LINK_SECONDS = 300;
 
 export const metadata = {
   title: "Role | We Dey Ghana",
@@ -104,15 +110,32 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
   let applicants: ApplicantRow[] = [];
   let talentStatus: string | null = null;
   let talentApplication: { id: string; status: string } | null = null;
+  const resumeLinks: Record<string, string> = {};
   if (isOwner) {
     const { data: rows } = await supabase
       .from("applications")
       .select(
-        "id, status, created_at, talent_profiles(headline, availability, hourly_rate_usd, talent_skills(skills(name)))",
+        "id, status, created_at, talent_profiles(headline, availability, hourly_rate_usd, talent_skills(skills(name)), profiles!user_id(full_name), resumes(storage_path, uploaded_at))",
       )
       .eq("job_post_id", job.id)
       .order("created_at", { ascending: true });
     applicants = (rows ?? []) as unknown as ApplicantRow[];
+
+    // Links to the resume file are created only for applicants the employer may see in full.
+    await Promise.all(
+      applicants
+        .filter((applicant) => REVEAL_STATUSES.includes(applicant.status))
+        .map(async (applicant) => {
+          const latest = [...(applicant.talent_profiles?.resumes ?? [])].sort((a, b) =>
+            b.uploaded_at.localeCompare(a.uploaded_at),
+          )[0];
+          if (!latest) return;
+          const { data: signed } = await supabase.storage
+            .from("resumes")
+            .createSignedUrl(latest.storage_path, RESUME_LINK_SECONDS);
+          if (signed) resumeLinks[applicant.id] = signed.signedUrl;
+        }),
+    );
   } else if (!ownOrg) {
     const { data: talent } = await supabase
       .from("talent_profiles")
@@ -215,7 +238,11 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
               const canDecide = applicant.status === "applied" || applicant.status === "shortlisted";
               return (
                 <li key={applicant.id}>
-                  <h3>{profile?.headline ?? "Talent"}</h3>
+                  <h3>
+                    {REVEAL_STATUSES.includes(applicant.status) && profile?.profiles?.full_name
+                      ? profile.profiles.full_name
+                      : (profile?.headline ?? "Talent")}
+                  </h3>
                   <dl>
                     <dt>Status</dt>
                     <dd>{APPLICATION_STATUS_LABELS[applicant.status] ?? applicant.status}</dd>
@@ -226,6 +253,24 @@ export default async function JobPage({ params }: { params: Promise<{ id: string
                     <dt>Skills</dt>
                     <dd>{skills.length > 0 ? skills.join(", ") : "None selected"}</dd>
                   </dl>
+                  {REVEAL_STATUSES.includes(applicant.status) ? (
+                    <dl>
+                      <dt>Name</dt>
+                      <dd>{profile?.profiles?.full_name || "Not provided"}</dd>
+                      <dt>Resume</dt>
+                      <dd>
+                        {resumeLinks[applicant.id] ? (
+                          <a href={resumeLinks[applicant.id]} target="_blank" rel="noopener noreferrer">
+                            Open resume (link expires in 5 minutes)
+                          </a>
+                        ) : (
+                          "No resume uploaded"
+                        )}
+                      </dd>
+                    </dl>
+                  ) : (
+                    <p>Name and resume are shared once you shortlist this applicant.</p>
+                  )}
                   {canDecide ? (
                     <DecisionForm applicationId={applicant.id} jobId={job.id} currentStatus={applicant.status} />
                   ) : null}
